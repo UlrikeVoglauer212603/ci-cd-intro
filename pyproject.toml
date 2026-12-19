@@ -1,6 +1,6 @@
 [project]
 name = "tsp-solver"
-version = "0.1.0"
+version = "1.0.0"
 description = "A minimal Traveling Salesman Problem playground with a web interface and a FastAPI backend"
 readme = "README.md"
 requires-python = ">=3.10"
