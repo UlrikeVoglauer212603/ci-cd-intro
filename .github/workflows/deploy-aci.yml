@@ -1,0 +1,89 @@
+name: Deploy to Azure Container Instances
+
+on:
+  workflow_dispatch:
+    inputs:
+      resource_group:
+        description: Azure resource group for the container instance
+        required: true
+        type: string
+      location:
+        description: Azure region for the container instance
+        required: true
+        default: westeurope
+        type: string
+      registry_name:
+        description: Azure Container Registry name (without .azurecr.io)
+        required: true
+        type: string
+      image_name:
+        description: Image name in Azure Container Registry
+        required: true
+        default: tsp-solver
+        type: string
+      container_name:
+        description: Azure Container Instance name
+        required: true
+        type: string
+      dns_name_label:
+        description: Globally unique DNS label for the public container endpoint
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Log in to Azure
+        uses: azure/login@v2
+        with:
+          creds: ${{ secrets.AZURE_CREDENTIALS }}
+
+      - name: Build and push image to Azure Container Registry
+        env:
+          REGISTRY_NAME: ${{ inputs.registry_name }}
+          IMAGE_NAME: ${{ inputs.image_name }}
+          IMAGE_TAG: ${{ github.sha }}
+        run: |
+          az acr build \
+            --registry "$REGISTRY_NAME" \
+            --image "$IMAGE_NAME:$IMAGE_TAG" \
+            .
+
+      - name: Deploy to Azure Container Instances
+        env:
+          RESOURCE_GROUP: ${{ inputs.resource_group }}
+          LOCATION: ${{ inputs.location }}
+          REGISTRY_NAME: ${{ inputs.registry_name }}
+          IMAGE_NAME: ${{ inputs.image_name }}
+          IMAGE_TAG: ${{ github.sha }}
+          CONTAINER_NAME: ${{ inputs.container_name }}
+          DNS_NAME_LABEL: ${{ inputs.dns_name_label }}
+          REGISTRY_USERNAME: ${{ secrets.AZURE_USERNAME }}
+          REGISTRY_PASSWORD: ${{ secrets.AZURE_PASSWORD }}
+        run: |
+          az container create \
+            --resource-group "$RESOURCE_GROUP" \
+            --location "$LOCATION" \
+            --name "$CONTAINER_NAME" \
+            --image "$REGISTRY_NAME.azurecr.io/$IMAGE_NAME:$IMAGE_TAG" \
+            --registry-login-server "$REGISTRY_NAME.azurecr.io" \
+            --registry-username "$REGISTRY_USERNAME" \
+            --registry-password "$REGISTRY_PASSWORD" \
+            --dns-name-label "$DNS_NAME_LABEL" \
+            --ip-address Public \
+            --ports 8080 \
+            --os-type Linux
+
+          FQDN=$(az container show \
+            --resource-group "$RESOURCE_GROUP" \
+            --name "$CONTAINER_NAME" \
+            --query ipAddress.fqdn \
+            --output tsv)
+          echo "Application URL: http://$FQDN:8080"

@@ -11,6 +11,13 @@ def test_index(client: TestClient):
     assert response.text.find('<!DOCTYPE html>') >= 0, "should contain HTML content"
 
 
+def test_openapi_version(client: TestClient):
+    response = client.get('/openapi.json')
+
+    assert response.status_code == HTTPStatus.OK
+    assert response.json()['info']['version'] == '1.0.0'
+
+
 def test_solve(client: TestClient):
     response = client.post('/solve', json={
         'positions': [
