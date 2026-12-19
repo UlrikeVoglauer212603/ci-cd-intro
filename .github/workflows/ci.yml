@@ -30,6 +30,7 @@ jobs:
 
   deploy:
     needs: build
+    if: ${{ vars.AZURE_REGISTRY != '' && vars.AZURE_IMAGE_NAME != '' }}
     runs-on: ubuntu-latest
     permissions:
       contents: read
