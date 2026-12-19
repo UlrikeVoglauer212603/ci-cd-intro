@@ -5,7 +5,7 @@ from fastapi import FastAPI
 from fastapi.params import Query
 from fastapi.responses import FileResponse
 
-from app.mappers import convert_to_square_matrix, convert_route_to_positions
+from app.mappers import convert_route_to_positions, convert_to_square_matrix
 from app.schema import TspSolverInput, TspSolverResult
 from app.tsp import tsp_bruteforce
 
